@@ -1,27 +1,27 @@
-<h1 align="center">Setup and fit ICA</h1>
+<h1 align="center">Setup and fit ICA on epochs</h1>
 
 <p align="center">
-  Fits an ICA decomposition to epoched MEG/EEG data with MNE-Python, with optional pre-filtering, and outputs the ICA solution and an HTML QC report with component plots.
+  Fits an ICA decomposition to epoched MEG/EEG data with MNE-Python, with optional band-pass filtering before the fit, and outputs the ICA solution, component plots and an HTML QC report.
 </p>
 
 <p align="center">
   <a href="https://github.com/brainlife/abcd-spec"><img src="https://img.shields.io/badge/ABCD_Spec-v1.1-green.svg" alt="ABCD Spec v1.1"></a>
   <a href="https://doi.org/10.25663/brainlife.app.761"><img src="https://img.shields.io/badge/Brainlife-brainlife.app.761-blue.svg" alt="Run on brainlife.io"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-see_LICENSE-lightgrey.svg" alt="License"></a>
+  <a href="license.txt"><img src="https://img.shields.io/badge/License-AGPL--3.0-lightgrey.svg" alt="License"></a>
 </p>
 
 ## At a glance
 
 <!-- brainlife-app:begin (generated from the App manifest; edit the manifest, not this block) -->
 
-> **Fits an ICA decomposition to epoched MEG/EEG data with MNE-Python, with optional pre-filtering, and outputs the ICA solution and an HTML QC report with component plots.**
+> **Fits an ICA decomposition to epoched MEG/EEG data with MNE-Python, with optional band-pass filtering before the fit, and outputs the ICA solution, component plots and an HTML QC report.**
 
-Fits mne.preprocessing.ICA (fastica, picard or infomax) on the epochs, filtering a copy first when l_freq or h_freq is set, and plots topographies and properties of the components. Use it on epoched data before an ICA-apply App to remove artifact components. n_components defaults to 50 or the data rank, whichever is smaller.
+Reads the epochs with `mne.read_epochs`, optionally filters them in place with `epochs.filter(l_freq, h_freq)` when `l_freq` or `h_freq` is set (the filtered data is used for the fit but not saved), then fits `mne.preprocessing.ICA` (`fastica`, `infomax` or `picard`). The number of components is `n_components` or, when it is empty, 50 or the rank of the data, whichever is smaller. It saves the ICA object, plots the topographies and the properties of every component, and builds an `mne.Report`. Use it on epoched data before an ICA-apply App to remove artifact components. A `product.json` reports the filter applied, the number of epochs and components, the fraction of variance explained per channel type and an image of the components.
 
 | | |
 |---|---|
 | **Inputs** | `neuro/meeg/mne/epochs` |
-| **Outputs** | `neuro/meeg/mne/ica` · `report/html` |
+| **Outputs** | `neuro/meeg/mne/ica` · `generic/image/png` · `report/html` |
 | **Container** | `brainlifemeeg/mne:1.12.1` |
 | **Resources** | 8 CPUs · 20 GB memory · 1 h walltime |
 | **Run it** | [doi.org/10.25663/brainlife.app.761](https://doi.org/10.25663/brainlife.app.761) |
@@ -30,29 +30,30 @@ Fits mne.preprocessing.ICA (fastica, picard or infomax) on the epochs, filtering
 
 | Input | Datatype | Required | Description |
 |---|---|---|---|
-| `data` | `neuro/meeg/mne/epochs` | yes | Epoched MEG/EEG data in MNE epochs .fif format. |
+| `epo` | `neuro/meeg/mne/epochs` | yes | Epoched MEG/EEG data (MNE epochs `.fif`) to decompose. |
 
 #### Outputs
 
 | Output | Datatype | Description |
 |---|---|---|
-| `out_dir` | `neuro/meeg/mne/ica` | The fitted ICA object. |
-| `out_report` | `report/html` | HTML QC report with the ICA decomposition and component property plots. |
+| `out_dir` | `neuro/meeg/mne/ica` | The fitted ICA decomposition (`ica.fif`). |
+| `out_figs` | `generic/image/png` | Topographies of the components (`components_topo_NN.png`) and a property plot of each component (`component_NN.png`). |
+| `out_report` | `report/html` | HTML QC report with the ICA decomposition (`report_ica.html`). |
 
 <details>
 <summary><b>Parameters</b> (9)</summary>
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `n_components` | number |  | Number of principal components (from the pre-whitening PCA step) that are passed to the ICA algorithm during fitting. If nothing is provided, will default to 50, or the rank of the data, whichever is smallest. |
-| `l_freq` | number |  | Low frequency cut-off for high-pass filtering before ICA. default is None (no high-pass filtering). High-pass filtering is recommended on raw data before running ICA. Notice: the filtered data is not saved. You have to use the filtering app if you want to use filtered data subsequently. |
-| `h_freq` | number |  | High frequency cut-off for low-pass filtering before ICA. default is None (no low-pass filtering). Notice: the filtered data is not saved. You have to use the filtering app if you want to use filtered data subsequently. |
-| `method` | string | `fastica` | The ICA method to use in the fit method. Use the fit_params argument to set additional parameters. Specifically, if you want Extended Infomax, set method='infomax' and fit_params=dict(extended=True) (this also works for method='picard'). Defaults to 'fastica'. |
-| `noise_cov` | string |  | Noise covariance used for pre-whitening. If None (default), channels are scaled to unit variance (“z-standardized”) as a group by channel type prior to the whitening by PCA. |
-| `random_state` | number | `42` | A seed for the NumPy random number generator (RNG). If None (default), the seed will be obtained from the operating system (see RandomState for details), meaning it will most likely produce different output every time this function or method is run. To achieve reproducible results, pass a value here to explicitly initialize the RNG with a defined state. |
-| `max_iter` | string | `auto` | Maximum number of iterations during fit. If 'auto', it will set maximum iterations to 1000 for 'fastica' and to 500 for 'infomax' or 'picard'. The actual number of iterations it took ICA.fit() to complete will be stored in the n_iter_ attribute. |
-| `allow_ref_meg` | boolean | `false` | Allow ICA on MEG reference channels. Defaults to False. |
-| `fit_params` | string |  | Additional parameters passed to the ICA estimator as specified by method. Allowed entries are determined by the various algorithm implementations: see FastICA, picard(), infomax(). |
+| `n_components` | number | `min(50, data rank)` | Number of principal components (from the pre-whitening PCA step) passed to the ICA algorithm during fitting. When empty, 50 or the rank of the data (`mne.compute_rank(..., rank="info")`, summed over channel types), whichever is smaller. |
+| `l_freq` | number | empty | Low cut-off (Hz) for high-pass filtering the epochs before ICA. Empty means no high-pass. The filtered data is not saved; use a filtering App if you need filtered data downstream. |
+| `h_freq` | number | empty | High cut-off (Hz) for low-pass filtering the epochs before ICA. Empty means no low-pass. The filtered data is not saved. |
+| `method` | string | `required` | ICA algorithm passed to `ICA(method=...)`: `fastica`, `infomax` or `picard`. Use `fit_params` for extended Infomax or Picard. The App has no fallback and fails if it is empty; the brainlife.io form pre-fills `fastica`. |
+| `noise_cov` | string | empty | Noise covariance for pre-whitening, passed unchanged to `ICA(noise_cov=...)`. Leave empty: channels are then z-standardized by channel type before the PCA whitening. A text value is not converted to a covariance and makes the fit fail. |
+| `random_state` | number | empty | Seed of the NumPy random number generator. When empty, the seed is drawn from the operating system and results differ from run to run; set a value for reproducible fits. The brainlife.io form pre-fills `42`, so runs from the form are reproducible unless you clear it. |
+| `max_iter` | string | `auto` | Maximum number of iterations during the fit. `auto` sets 1000 for `fastica` and 500 for `infomax` and `picard`. Only `auto` can be used: the value is passed as a string and MNE rejects any other string (a number such as `500` is not converted to an integer). |
+| `allow_ref_meg` | boolean | `false` | Allow ICA on MEG reference channels. |
+| `fit_params` | string | empty | Additional parameters for the ICA algorithm, written as a Python dict expression (e.g. `dict(extended=True)`) and evaluated by the App; see FastICA, `picard()` and `infomax()`. If it cannot be parsed, a warning is printed and the parameters are ignored. |
 
 </details>
 
@@ -62,21 +63,31 @@ Fits mne.preprocessing.ICA (fastica, picard or infomax) on the epochs, filtering
 
 ### On brainlife.io
 
-Open the App at [doi.org/10.25663/brainlife.app.761](https://doi.org/10.25663/brainlife.app.761), choose `neuro/meeg/mne/epochs` from your project, set the parameters and press **Execute**. The results are saved to your project as `neuro/meeg/mne/ica`, `report/html`.
+1. Open the App at [doi.org/10.25663/brainlife.app.761](https://doi.org/10.25663/brainlife.app.761).
+2. Select the epoched data (`neuro/meeg/mne/epochs`) from your project as the `epo` input.
+3. Optionally set `l_freq` / `h_freq` to filter the epochs before fitting, and adjust `n_components`, `method`, `max_iter`, `fit_params` and the other parameters as needed.
+4. Press **Execute**.
+5. The ICA solution (`ica.fif`) is saved to the project as `neuro/meeg/mne/ica` and the QC report as `report/html`; a component image and the explained-variance summary are shown in the output viewer.
 
 ### Locally
 
-You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brainlifemeeg/mne:1.12.1`), [`jq`](https://jqlang.github.io/jq/).
+You need [Singularity/Apptainer](https://apptainer.org/); the App runs in `brainlifemeeg/mne:1.12.1`.
 
-1. Clone this repository.
-2. Create `config.json` with the paths to your inputs and the parameters:
+1. Clone this repository with its `brainlife_utils` submodule:
+
+   ```bash
+   git clone --recurse-submodules --branch v1.0 https://github.com/BrainlifeMEEG/ica-fit-epo.git
+   cd ica-fit-epo
+   ```
+
+2. Create `config.json` with the path to your input and the parameters:
 
    ```json
    {
-       "epo": "/path/to/data/epo",
-       "n_components": "<number>",
-       "l_freq": "<number>",
-       "h_freq": "<number>",
+       "epo": "/path/to/sub-01_task-example_epo.fif",
+       "n_components": "",
+       "l_freq": "",
+       "h_freq": "",
        "method": "fastica",
        "noise_cov": "",
        "random_state": 42,
@@ -86,21 +97,21 @@ You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brain
    }
    ```
 
-3. Run `./main`.
+3. Run `./main`. The outputs are written to `out_dir/`, `out_figs/` and `out_report/`, and `product.json` to the working directory.
 
 ## Configuration Parameters
 
 | key | type | default | description |
 |---|---|---|---|
-| `n_components` | number | `None` | Number of principal components (from the pre-whitening PCA step) passed to the ICA algorithm during fitting. If not provided, defaults to 50, or the rank of the data, whichever is smallest. |
-| `l_freq` | number | `None` | Low frequency cut-off for optional high-pass filtering of the epochs before ICA. Filtering is applied if either `l_freq` or `h_freq` is set; the filtered data itself is not saved. |
-| `h_freq` | number | `None` | High frequency cut-off for optional low-pass filtering before ICA (see `l_freq`). |
-| `method` | string | `"fastica"` | ICA method passed to `ICA(method=...)` (`'fastica'`, `'picard'`, `'infomax'`, etc.). Use `fit_params` for extended-Infomax/Picard options. |
-| `noise_cov` | string | `None` | Optional noise covariance used for pre-whitening. If unset, channels are z-standardized by type instead. |
-| `random_state` | number | `42` | Seed for the NumPy random number generator, for reproducible fits. |
-| `max_iter` | string | `"auto"` | Maximum number of iterations during fit. `'auto'` sets 1000 for `'fastica'` and 500 for `'infomax'`/`'picard'`. |
+| `n_components` | number | `min(50, data rank)` | Number of principal components (from the pre-whitening PCA step) passed to the ICA algorithm during fitting. When empty, 50 or the rank of the data (`mne.compute_rank(..., rank="info")`, summed over channel types), whichever is smaller. |
+| `l_freq` | number | empty | Low cut-off (Hz) for high-pass filtering the epochs before ICA. Empty means no high-pass. Filtering is applied if `l_freq` or `h_freq` is set; the filtered data itself is not saved. |
+| `h_freq` | number | empty | High cut-off (Hz) for low-pass filtering the epochs before ICA. Empty means no low-pass. See `l_freq`. |
+| `method` | string | `required` | ICA algorithm passed to `ICA(method=...)`: `fastica`, `infomax` or `picard`. Use `fit_params` for extended Infomax or Picard. The App has no fallback and fails if it is empty; the brainlife.io form pre-fills `fastica`. |
+| `noise_cov` | string | empty | Noise covariance for pre-whitening, passed unchanged to `ICA(noise_cov=...)`. Leave empty: channels are then z-standardized by channel type before the PCA whitening. A text value is not converted to a covariance and makes the fit fail. |
+| `random_state` | number | empty | Seed of the NumPy random number generator. When empty, the seed is drawn from the operating system and results differ from run to run; set a value for reproducible fits. The brainlife.io form pre-fills `42`, so runs from the form are reproducible unless you clear it. |
+| `max_iter` | string | `auto` | Maximum number of iterations during the fit. `auto` sets 1000 for `fastica` and 500 for `infomax` and `picard`. Only `auto` can be used: the value is passed as a string and MNE rejects any other string (a number such as `500` is not converted to an integer). |
 | `allow_ref_meg` | boolean | `false` | Allow ICA on MEG reference channels. |
-| `fit_params` | string | `None` | Additional parameters passed to the ICA estimator (`FastICA`, `picard()`, `infomax()`), as a dict (e.g. `dict(extended=True)`). |
+| `fit_params` | string | empty | Additional parameters for the ICA algorithm, written as a Python dict expression (e.g. `dict(extended=True)`) and evaluated by the App; see FastICA, `picard()` and `infomax()`. If it cannot be parsed, a warning is printed and the parameters are ignored. |
 
 ## Local Testing
 
@@ -112,7 +123,7 @@ python main.py
 ## Technical Details
 
 - Uses MNE-Python's `ICA` class for decomposition.
-- Channels are pre-whitened using PCA before ICA fitting; an optional noise covariance can be specified for improved pre-whitening.
+- Channels are pre-whitened before ICA fitting: they are z-standardized by channel type, then whitened with PCA. A noise covariance cannot be supplied through the config (see `noise_cov`).
 - Explained variance ratios are computed per channel type for diagnostic purposes.
 - Generates an interactive QC report using `mne.Report`.
 - Results are compatible with `ICA-apply-epo` for component exclusion.
@@ -121,15 +132,15 @@ python main.py
 
 If you use this App, please cite it, the software it builds on and brainlife.io:
 
-- Setup and fit ICA. brainlife.io App. [doi:10.25663/brainlife.app.761](https://doi.org/10.25663/brainlife.app.761)
-- Gramfort A, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci 7:267 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
+- Setup and fit ICA on epochs. brainlife.io App. [doi:10.25663/brainlife.app.761](https://doi.org/10.25663/brainlife.app.761)
+- Gramfort A, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci 7(267):1-13 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
 - Hayashi S, Caron BA, Heinsfeld AS, et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. *Nature Methods* 21:809–813 (2024). [doi:10.1038/s41592-024-02237-2](https://doi.org/10.1038/s41592-024-02237-2)
 - Avesani P, McPherson B, Hayashi S, et al. The open diffusion data derivatives, brain data upcycling via integrated publishing of derivatives and reproducible open cloud services. *Scientific Data* 6:69 (2019). [doi:10.1038/s41597-019-0073-y](https://doi.org/10.1038/s41597-019-0073-y)
 
 ## Authors
 
 - Maximilien Chaumon (https://github.com/dnacombo)
-- Saeed Zahran (https://github.com/saeedzahranutc)
+- Saeed Zahran (https://github.com/zahransa)
 
 ## Funding
 
@@ -147,9 +158,10 @@ If you use this App, please cite it, the software it builds on and brainlife.io:
 [![NSF-IIS-1912270](https://img.shields.io/badge/NSF_IIS-1912270-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1912270)
 [![NSF-IIS-2148700](https://img.shields.io/badge/NSF_IIS-2148700-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2148700)
 [![NSF-OAC-1916518](https://img.shields.io/badge/NSF_OAC-1916518-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1916518)
+[![ANR-20-NEUC-0004](https://img.shields.io/badge/ANR-20--NEUC--0004-orange.svg)](https://anr.fr/Project-ANR-20-NEUC-0004/)
 
-<sub>brainlife.io, which runs this App, is publicly funded by Wellcome, the U.S. National Institutes of Health and the U.S. National Science Foundation; acknowledging that support helps keep it running.</sub>
+<sub>brainlife.io, which runs this App, is publicly funded by Wellcome, the U.S. National Institutes of Health and the U.S. National Science Foundation; acknowledging that support helps keep it running. These Apps were also supported by the French Agence Nationale de la Recherche (ANR-20-NEUC-0004).</sub>
 
 ## License
 
-See [LICENSE](LICENSE).
+Copyright (c) 2026 MEEG Brainlife team. Licensed under AGPL-3.0, see [license.txt](license.txt).
